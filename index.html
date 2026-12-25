@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>BrawlScore</title>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrawlScore ⭐</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
   background: #21113d;
   color: white;
@@ -16,18 +21,21 @@ body {
 header {
   background: #351957;
   padding: 25px;
+  border-bottom: 3px solid #ffdc00;
 }
 
 h1 {
   color: #ffdc00;
-  font-size: 48px;
+  font-size: 44px;
   margin: 0;
 }
 
+header p { color: #ded2f5; }
+
 main {
-  max-width: 600px;
-  margin: 40px auto;
-  padding: 20px;
+  max-width: 650px;
+  margin: 35px auto;
+  padding: 15px;
 }
 
 section {
@@ -38,28 +46,48 @@ section {
 }
 
 input, textarea, select {
-  width: 85%;
-  padding: 15px;
-  border-radius: 10px;
-  border: none;
-  font-size: 18px;
+  width: 90%;
+  padding: 14px;
   margin: 10px 0;
+  border: none;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
 }
 
 button {
   background: #ffdc00;
   color: #21113d;
-  padding: 15px 30px;
+  padding: 14px 25px;
   border: none;
-  border-radius: 10px;
-  font-size: 18px;
+  border-radius: 9px;
+  font-size: 17px;
   font-weight: bold;
   cursor: pointer;
+  margin: 8px;
 }
 
-button:hover {
-  background: #ffc400;
+button:hover { background: #ffc400; }
+
+#message { color: #ffdc00; }
+
+.review {
+  background: #21113d;
+  border-radius: 10px;
+  padding: 15px;
+  margin: 12px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
+
+.review strong { color: #ffdc00; }
+
+.small { color: #c9b9e0; font-size: 13px; }
+
 </style>
 </head>
 
@@ -74,34 +102,37 @@ button:hover {
 
 <section>
   <h2>🔍 Find a Player</h2>
-  <input placeholder="#PLAYER123">
+  <p>Enter a Brawl Stars player tag.</p>
+
+  <input id="searchTag" placeholder="#PLAYER123">
   <br>
-  <button>Search Player</button>
+  <button onclick="searchPlayer()">Search Player</button>
+
+  <div id="searchResults"></div>
 </section>
 
 <section>
-  <section>
   <h2>⭐ Rate a Player</h2>
 
   <input id="playerTag" placeholder="#PLAYER123">
 
   <select id="playerScore">
-    <option value="">Select a rating</option>
-    <option value="1">1/10</option>
-    <option value="2">2/10</option>
-    <option value="3">3/10</option>
-    <option value="4">4/10</option>
-    <option value="5">5/10</option>
-    <option value="6">6/10</option>
-    <option value="7">7/10</option>
-    <option value="8">8/10</option>
-    <option value="9">9/10</option>
-    <option value="10">10/10</option>
+    <option value="">Choose a rating</option>
+    <option value="1">1 / 10</option>
+    <option value="2">2 / 10</option>
+    <option value="3">3 / 10</option>
+    <option value="4">4 / 10</option>
+    <option value="5">5 / 10</option>
+    <option value="6">6 / 10</option>
+    <option value="7">7 / 10</option>
+    <option value="8">8 / 10</option>
+    <option value="9">9 / 10</option>
+    <option value="10">10 / 10</option>
   </select>
 
   <textarea id="playerComment"
-    placeholder="Write a gameplay review"
-    maxlength="300"></textarea>
+    maxlength="300"
+    placeholder="Write a respectful gameplay review..."></textarea>
 
   <br>
   <button onclick="submitRating()">Submit Rating</button>
@@ -109,37 +140,161 @@ button:hover {
   <p id="message"></p>
 </section>
 
+<section>
+  <h2>📊 Player Reviews</h2>
+  <input id="reviewTag" placeholder="#PLAYER123">
+  <br>
+  <button onclick="loadReviews()">View Reviews</button>
+
+  <div id="reviews"></div>
+</section>
+
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<footer class="small">
+  <p>BrawlScore is a fan-made community project.</p>
+  <p>Not affiliated with Supercell.</p>
+</footer>
 
 <script>
 const SUPABASE_URL = "https://yqwgorwfaldrfpnxtsum.supabase.co";
 const SUPABASE_KEY = "sb_publishable_82xc8UF7V5NSaXrh6pqDng_cIJzHEr_";
 
-const supabaseClient = supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-   message.textContent = "Submitting...";
+let db = null;
 
-  const { error } = await supabaseClient
-    .from("ratings")
-    .insert([{
-      player_tag: playerTag,
-      score: Number(score),
-      comment: comment
-    }]);
+if (
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_KEY !== "PASTE_YOUR_PUBLISHABLE_KEY_HERE"
+) {
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+
+function cleanTag(tag) {
+  return tag.trim().toUpperCase();
+}
+
+function validTag(tag) {
+  return /^#[A-Z0-9]{3,15}$/.test(tag);
+}
+
+async function submitRating() {
+  const tag = cleanTag(document.getElementById("playerTag").value);
+  const score = Number(document.getElementById("playerScore").value);
+  const comment = document.getElementById("playerComment").value.trim();
+  const message = document.getElementById("message");
+
+  if (!db) {
+    message.textContent = "Database connection is not configured.";
+    return;
+  }
+
+  if (!validTag(tag) || !score || score < 1 || score > 10 || !comment) {
+    message.textContent = "Please enter a valid player tag, rating and comment.";
+    return;
+  }
+
+  if (comment.length > 300) {
+    message.textContent = "Comment is too long.";
+    return;
+  }
+
+  message.textContent = "Submitting...";
+
+  const { error } = await db.from("ratings").insert([{
+    player_tag: tag,
+    score: score,
+    comment: comment
+  }]);
 
   if (error) {
-    message.textContent = "Could not submit rating. Please try again.";
+    message.textContent = "Couldn't submit. Please try again.";
     console.error(error);
-  } else {
-    message.textContent = "Rating submitted successfully!";
-    document.getElementById("playerTag").value = "";
-    document.getElementById("playerScore").value = "";
-    document.getElementById("playerComment").value = "";
+    return;
   }
+
+  message.textContent = "⭐ Rating submitted successfully!";
+
+  document.getElementById("playerTag").value = "";
+  document.getElementById("playerScore").value = "";
+  document.getElementById("playerComment").value = "";
+}
+
+async function loadReviews() {
+  const tag = cleanTag(document.getElementById("reviewTag").value);
+  const output = document.getElementById("reviews");
+
+  if (!db) {
+    output.textContent = "Database connection is not configured.";
+    return;
+  }
+
+  if (!validTag(tag)) {
+    output.textContent = "Please enter a valid player tag.";
+    return;
+  }
+
+  output.textContent = "Loading reviews...";
+
+  const { data, error } = await db
+    .from("ratings")
+    .select("score, comment, created_at")
+    .eq("player_tag", tag)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    output.textContent = "Couldn't load reviews.";
+    console.error(error);
+    return;
+  }
+
+  if (!data.length) {
+    output.textContent = "No reviews yet. Be the first!";
+    return;
+  }
+
+  const average = data.reduce((sum, item) => sum + item.score, 0) / data.length;
+
+  output.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "⭐ Average: " + average.toFixed(1) + "/10";
+  output.appendChild(heading);
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "review";
+
+    const rating = document.createElement("strong");
+    rating.textContent = item.score + "/10";
+
+    const text = document.createElement("p");
+    text.textContent = item.comment;
+
+    const date = document.createElement("p");
+    date.className = "small";
+    date.textContent = new Date(item.created_at).toLocaleDateString();
+
+    card.append(rating, text, date);
+    output.appendChild(card);
+  });
+}
+
+async function searchPlayer() {
+  const tag = cleanTag(document.getElementById("searchTag").value);
+  const output = document.getElementById("searchResults");
+
+  if (!validTag(tag)) {
+    output.textContent = "Please enter a valid player tag.";
+    return;
+  }
+
+  document.getElementById("reviewTag").value = tag;
+  output.textContent = "Player tag entered. You can view their community reviews below.";
+
+  await loadReviews();
 }
 </script>
+
 </body>
 </html>
