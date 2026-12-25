@@ -80,26 +80,33 @@ button:hover {
 </section>
 
 <section>
+  <section>
   <h2>⭐ Rate a Player</h2>
 
-  <select>
-    <option>Select a rating</option>
-    <option>1</option>
-    <option>2</option>
-    <option>3</option>
-    <option>4</option>
-    <option>5</option>
-    <option>6</option>
-    <option>7</option>
-    <option>8</option>
-    <option>9</option>
-    <option>10</option>
+  <input id="playerTag" placeholder="#PLAYER123">
+
+  <select id="playerScore">
+    <option value="">Select a rating</option>
+    <option value="1">1/10</option>
+    <option value="2">2/10</option>
+    <option value="3">3/10</option>
+    <option value="4">4/10</option>
+    <option value="5">5/10</option>
+    <option value="6">6/10</option>
+    <option value="7">7/10</option>
+    <option value="8">8/10</option>
+    <option value="9">9/10</option>
+    <option value="10">10/10</option>
   </select>
 
-  <textarea placeholder="Write a gameplay review"></textarea>
+  <textarea id="playerComment"
+    placeholder="Write a gameplay review"
+    maxlength="300"></textarea>
 
   <br>
-  <button>Submit Rating</button>
+  <button onclick="submitRating()">Submit Rating</button>
+
+  <p id="message"></p>
 </section>
 
 </main>
@@ -113,6 +120,26 @@ const supabaseClient = supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+   message.textContent = "Submitting...";
+
+  const { error } = await supabaseClient
+    .from("ratings")
+    .insert([{
+      player_tag: playerTag,
+      score: Number(score),
+      comment: comment
+    }]);
+
+  if (error) {
+    message.textContent = "Could not submit rating. Please try again.";
+    console.error(error);
+  } else {
+    message.textContent = "Rating submitted successfully!";
+    document.getElementById("playerTag").value = "";
+    document.getElementById("playerScore").value = "";
+    document.getElementById("playerComment").value = "";
+  }
+}
 </script>
 </body>
 </html>
