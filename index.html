@@ -24,22 +24,26 @@ h1 {
   margin: 0;
 }
 
-p {
-  color: #ded2f5;
-}
-
 main {
   max-width: 600px;
-  margin: 60px auto;
+  margin: 40px auto;
   padding: 20px;
 }
 
-input {
+section {
+  background: #351957;
+  padding: 25px;
+  border-radius: 15px;
+  margin: 20px 0;
+}
+
+input, textarea, select {
+  width: 85%;
   padding: 15px;
-  width: 80%;
   border-radius: 10px;
   border: none;
   font-size: 18px;
+  margin: 10px 0;
 }
 
 button {
@@ -51,23 +55,54 @@ button {
   font-size: 18px;
   font-weight: bold;
   cursor: pointer;
-  margin-top: 15px;
+}
+
+button:hover {
+  background: #ffc400;
 }
 </style>
 </head>
 
 <body>
+
 <header>
   <h1>⭐ BrawlScore</h1>
   <p>Search. Rate. Review.</p>
 </header>
 
 <main>
-  <h2>Find a Player</h2>
-  <p>Enter a Brawl Stars player tag</p>
+
+<section>
+  <h2>🔍 Find a Player</h2>
   <input placeholder="#PLAYER123">
   <br>
   <button>Search Player</button>
+</section>
+
+<section>
+  <h2>⭐ Rate a Player</h2>
+
+  <select>
+    <option>Select a rating</option>
+    <option>1</option>
+    <option>2</option>
+    <option>3</option>
+    <option>4</option>
+    <option>5</option>
+    <option>6</option>
+    <option>7</option>
+    <option>8</option>
+    <option>9</option>
+    <option>10</option>
+  </select>
+
+  <textarea placeholder="Write a gameplay review"></textarea>
+
+  <br>
+  <button>Submit Rating</button>
+</section>
+
 </main>
+
 </body>
 </html>
