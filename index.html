@@ -103,6 +103,16 @@ button:hover {
 </section>
 
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<script>
+const SUPABASE_URL = "https://yqwgorwfaldrfpnxtsum.supabase.co";
+const SUPABASE_KEY = "sb_publishable_82xc8UF7V5NSaXrh6pqDng_cIJzHEr_";
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body>
 </html>
